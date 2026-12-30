@@ -10,7 +10,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
 
-    if (pathname === '/enviar') {
+    if (pathname === '/info.php') {
       if (request.method !== 'POST')
         return json({ success: false, ok: false, motivo: 'metodo' }, 405);
       return enviar(request, env);
