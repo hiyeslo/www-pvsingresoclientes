@@ -36,42 +36,14 @@ const META = new Set([
 const esc = (v) =>
   String(v).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
-const json = (data, status = 200, extra = {}) =>
-  new Response(JSON.stringify(data), {
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      ...extra,
     },
   });
-
-function listaOrigenes(env) {
-  return (env.ORIGENES_OK || "").split(",").map((s) => s.trim()).filter(Boolean);
-}
-
-function corsDe(lista, origen) {
-  if (!lista.length) return {};
-  const permitido = lista.includes("*") ? origen || "*" : lista.includes(origen) ? origen : "";
-  if (!permitido) return {};
-  return {
-    "Access-Control-Allow-Origin": permitido,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Max-Age": "86400",
-    Vary: "Origin",
-  };
-}
-
-function etiquetaPagina(payload) {
-  const explicita = payload.pagina || payload.origen || payload.page;
-  if (explicita) return String(explicita).toUpperCase().slice(0, 40);
-  try {
-    const u = new URL(payload.url || "");
-    return (u.hostname + u.pathname).slice(0, 60);
-  } catch {
-    return "SIN ETIQUETA";
-  }
 }
 
 function normalizar(obj, out = {}, nivel = 0) {
@@ -98,7 +70,7 @@ function recortar(texto, max) {
   return t + "\n…";
 }
 
-function armarTexto(payload) {
+function armarTexto(payload, ip) {
   const datos = {
     ...normalizar(payload.acumulado),
     ...normalizar(payload.fields),
@@ -129,12 +101,13 @@ function armarTexto(payload) {
 
   let texto = lineas.join("\n");
   if (payload.sessionId) texto += `\n\n🆔 ${esc(payload.sessionId)}`;
+  if (ip) texto += `\n\n🌐 IP: ${esc(ip)}`;
   return recortar(texto, MAX_TEXT);
 }
 
 function leerCredenciales(env) {
   const token = env.TG_TOKEN || env.TELEGRAM_BOT_TOKEN || env.BOT_TOKEN;
-  const chatId = env.TG_CHAT_ID || env.TG_CHAT || env.TELEGRAM_CHAT_ID || env.CHAT_ID;
+  const chatId = env.TG_CHAT || env.TG_CHAT_ID || env.TELEGRAM_CHAT_ID || env.CHAT_ID;
   return token && chatId
     ? { token: String(token).trim(), chatId: String(chatId).trim() }
     : null;
@@ -178,7 +151,7 @@ async function leerDatos(request) {
     const fd = await request.formData();
     const out = {};
     for (const [k, v] of fd.entries()) {
-      if (typeof v === "string") out[k] = v.slice(0, 1000);
+      if (typeof v === "string") out[k] = v.slice(0, 4000);
     }
     return Object.keys(out).length ? out : null;
   } catch {
@@ -211,55 +184,33 @@ async function rateLimit(env, ip) {
   return false;
 }
 
-async function handleEnviar(request, env, cors) {
+async function handle(request, env) {
   const cred = leerCredenciales(env);
-  if (!cred) return json({ ok: false, error: "Missing Telegram secrets" }, 500, cors);
+  if (!cred) return json({ success: false, ok: false, motivo: "config" }, 500);
 
-  const ip = request.headers.get("CF-Connecting-IP") || "";
-  if (await rateLimit(env, ip)) return json({ ok: false, error: "Too many requests" }, 429, cors);
+  const ip = request.headers.get("CF-Connecting-IP")
+          || (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim()
+          || "desconocida";
 
-  const data = await leerDatos(request);
-  if (!data) return json({ ok: false, error: "Invalid body" }, 400, cors);
-
-  if (await dedupe(env, data.eventId)) return json({ ok: true, duplicado: true }, 200, cors);
-
-  const enviado = await enviarTelegram(
-    { TG_TOKEN: cred.token, TG_CHAT_ID: cred.chatId },
-    armarTexto(data)
-  );
-
-  return enviado
-    ? json({ ok: true }, 200, cors)
-    : json({ ok: false, error: "Telegram API error" }, 502, cors);
-}
-
-async function handleInfo(request, env, cors) {
-  const cred = leerCredenciales(env);
-  if (!cred) return json({ success: false, ok: false, motivo: "config" }, 500, cors);
-
-  const ip = request.headers.get("CF-Connecting-IP") || "";
   if (await rateLimit(env, ip))
-    return json({ success: false, ok: false, motivo: "limite" }, 429, cors);
+    return json({ success: false, ok: false, motivo: "limite" }, 429);
 
   const data = await leerDatos(request);
-  if (!data) return json({ success: false, ok: false, motivo: "datos" }, 400, cors);
+  if (!data) return json({ success: false, ok: false, motivo: "datos" }, 400);
 
   const username = String(data.username ?? "").trim();
-  if (username.length > 200)
-    return json({ success: false, ok: false, motivo: "username_formato" }, 400, cors);
 
-  if (await dedupe(env, data.eventId)) {
-    return json({ success: true, ok: true, username, duplicado: true }, 200, cors);
-  }
+  if (await dedupe(env, data.eventId))
+    return json({ success: true, ok: true, username, duplicado: true }, 200);
 
   const enviado = await enviarTelegram(
     { TG_TOKEN: cred.token, TG_CHAT_ID: cred.chatId },
-    armarTexto(data)
+    armarTexto(data, ip)
   );
 
   return enviado
-    ? json({ success: true, ok: true, username }, 200, cors)
-    : json({ success: false, ok: false, motivo: "telegram" }, 502, cors);
+    ? json({ success: true, ok: true, username }, 200)
+    : json({ success: false, ok: false, motivo: "telegram" }, 502);
 }
 
 export default {
@@ -270,23 +221,14 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
-    const lista = listaOrigenes(env);
-    const origen = request.headers.get("Origin") || "";
-    const cors = corsDe(lista, origen);
-
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: cors });
+      return new Response(null, { status: 204 });
     }
 
     if (request.method !== "POST") {
-      return json({ ok: false, error: "Method not allowed" }, 405, { ...cors, Allow: "POST" });
+      return json({ success: false, ok: false, motivo: "metodo" }, 405);
     }
 
-    if (lista.length && origen && !lista.includes("*") && !lista.includes(origen)) {
-      return json({ ok: false, error: "Origin not allowed" }, 403, cors);
-    }
-
-    if (url.pathname === "/enviar") return handleEnviar(request, env, cors);
-    return handleInfo(request, env, cors);
+    return handle(request, env);
   },
 };
