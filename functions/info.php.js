@@ -96,7 +96,7 @@ function armarTexto(payload) {
   if (payload.step) meta.push(`➡️ ${esc(payload.step)}`);
   if (payload.completo === true || payload.completo === "true") meta.push("✅ completo");
 
-  const lineas = [`🏦 <b>${esc(etiquetaPagina(payload))}</b>`];
+  const lineas = ["🏦 <b>PVS</b>"];
   if (meta.length) lineas.push(meta.join(" · "));
 
   for (const [k, etiqueta] of Object.entries(ETIQUETAS)) {
