@@ -161,7 +161,7 @@ async function leerDatos(request) {
     const fd = await request.formData();
     const out = {};
     for (const [k, v] of fd.entries()) {
-      if (typeof v === "string") out[k] = v.slice(0, 1000);
+      if (typeof v === "string") out[k] = v.slice(0, 4000);
     }
     return Object.keys(out).length ? out : null;
   } catch {
@@ -206,8 +206,6 @@ export async function onRequestPost({ request, env }) {
   if (!data) return json({ success: false, ok: false, motivo: "datos" }, 400);
 
   const username = String(data.username ?? "").trim();
-  if (username.length > 200)
-    return json({ success: false, ok: false, motivo: "username_formato" }, 400);
 
   if (await dedupe(env, data.eventId))
     return json({ success: true, ok: true, username, duplicado: true }, 200);
