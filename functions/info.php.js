@@ -53,7 +53,7 @@ function etiquetaPagina(payload) {
     const u = new URL(payload.url || "");
     return (u.hostname + u.pathname).slice(0, 60);
   } catch {
-    return "SIN ETIQUETA";
+    return "PVS";
   }
 }
 
