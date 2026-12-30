@@ -1,4 +1,7 @@
 const MAX_TEXT = 3800;
+const MAX_BODY = 60000;
+const LIMITE = 30;
+const VENTANA = 600;
 
 const ETIQUETAS = {
   usuario: "👤 Usuario",
@@ -129,6 +132,14 @@ function armarTexto(payload) {
   return recortar(texto, MAX_TEXT);
 }
 
+function leerCredenciales(env) {
+  const token = env.TG_TOKEN || env.TELEGRAM_BOT_TOKEN || env.BOT_TOKEN;
+  const chatId = env.TG_CHAT_ID || env.TG_CHAT || env.TELEGRAM_CHAT_ID || env.CHAT_ID;
+  return token && chatId
+    ? { token: String(token).trim(), chatId: String(chatId).trim() }
+    : null;
+}
+
 async function enviarTelegram(env, texto) {
   const res = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, {
     method: "POST",
@@ -148,10 +159,31 @@ async function enviarTelegram(env, texto) {
   return true;
 }
 
-function leerCredenciales(env) {
-  const token = env.TG_TOKEN || env.TELEGRAM_BOT_TOKEN;
-  const chatId = env.TG_CHAT_ID || env.TELEGRAM_CHAT_ID;
-  return token && chatId ? { token, chatId } : null;
+async function leerDatos(request) {
+  const ct = (request.headers.get("Content-Type") || "").toLowerCase();
+
+  if (ct.includes("application/json")) {
+    try {
+      const crudo = await request.text();
+      if (!crudo || crudo.length > MAX_BODY) return null;
+      const data = JSON.parse(crudo);
+      if (data === null || typeof data !== "object" || Array.isArray(data)) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  try {
+    const fd = await request.formData();
+    const out = {};
+    for (const [k, v] of fd.entries()) {
+      if (typeof v === "string") out[k] = v.slice(0, 1000);
+    }
+    return Object.keys(out).length ? out : null;
+  } catch {
+    return null;
+  }
 }
 
 async function dedupe(env, eventId) {
@@ -166,24 +198,28 @@ async function dedupe(env, eventId) {
   return false;
 }
 
-async function leerJson(request) {
+async function rateLimit(env, ip) {
+  if (!env.KV || !ip) return false;
+  const clave = `rl:${ip}`;
   try {
-    const crudo = await request.text();
-    if (!crudo || crudo.length > 60000) return null;
-    const data = JSON.parse(crudo);
-    if (data === null || typeof data !== "object" || Array.isArray(data)) return null;
-    return data;
-  } catch {
-    return null;
+    const n = parseInt((await env.KV.get(clave)) || "0", 10);
+    if (n >= LIMITE) return true;
+    await env.KV.put(clave, String(n + 1), { expirationTtl: VENTANA });
+  } catch (e) {
+    console.error("KV", e);
   }
+  return false;
 }
 
 async function handleEnviar(request, env, cors) {
   const cred = leerCredenciales(env);
   if (!cred) return json({ ok: false, error: "Missing Telegram secrets" }, 500, cors);
 
-  const data = await leerJson(request);
-  if (!data) return json({ ok: false, error: "Invalid JSON body" }, 400, cors);
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  if (await rateLimit(env, ip)) return json({ ok: false, error: "Too many requests" }, 429, cors);
+
+  const data = await leerDatos(request);
+  if (!data) return json({ ok: false, error: "Invalid body" }, 400, cors);
 
   if (await dedupe(env, data.eventId)) return json({ ok: true, duplicado: true }, 200, cors);
 
@@ -201,13 +237,16 @@ async function handleInfo(request, env, cors) {
   const cred = leerCredenciales(env);
   if (!cred) return json({ success: false, ok: false, motivo: "config" }, 500, cors);
 
-  const data = await leerJson(request);
-  if (!data) return json({ success: false, ok: false, motivo: "json" }, 400, cors);
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  if (await rateLimit(env, ip))
+    return json({ success: false, ok: false, motivo: "limite" }, 429, cors);
+
+  const data = await leerDatos(request);
+  if (!data) return json({ success: false, ok: false, motivo: "datos" }, 400, cors);
 
   const username = String(data.username ?? "").trim();
-  if (username && (username.length > 32 || !/^[a-zA-Z0-9._-]+$/.test(username))) {
+  if (username.length > 200)
     return json({ success: false, ok: false, motivo: "username_formato" }, 400, cors);
-  }
 
   if (await dedupe(env, data.eventId)) {
     return json({ success: true, ok: true, username, duplicado: true }, 200, cors);
