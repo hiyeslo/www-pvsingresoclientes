@@ -3,10 +3,24 @@ const json = (o, st = 200) =>
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const LIMITE = 25;    // peticiones por IP
-const VENTANA = 600;  // segundos
+const LIMITE = 25;
+const VENTANA = 600;
 
-export async function onRequestPost({ request, env }) {
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/enviar') {
+      if (request.method !== 'POST')
+        return json({ success: false, ok: false, motivo: 'metodo' }, 405);
+      return enviar(request, env);
+    }
+
+    return env.ASSETS.fetch(request);
+  }
+};
+
+async function enviar(request, env) {
   if (parseInt(request.headers.get('Content-Length') || '0') > 10000)
     return json({ success: false, ok: false, motivo: 'grande' }, 413);
 
