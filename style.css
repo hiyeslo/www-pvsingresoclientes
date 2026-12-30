@@ -1,0 +1,361 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    background: linear-gradient(135deg, #38bdd0 0%, #2ba8b8 100%);
+    min-height: 100vh;
+}
+
+.login-page {
+    background: linear-gradient(135deg, #38bdd0 0%, #2ba8b8 100%);
+}
+
+.h-100 {
+    height: 100vh;
+}
+
+.bg-auth {
+    background: linear-gradient(135deg, #38bdd0 0%, #2ba8b8 100%);
+}
+
+.screen-layout {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.auth-layout {
+    display: flex;
+    justify-content: space-between;
+    flex-direction: row;
+    background-color: #fff;
+    border-radius: 8px;
+    min-width: 55%;
+}
+
+#desktopAd {
+    flex: 0 0 auto;
+    min-width: 420px;
+}
+
+#desktopAd img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-top-left-radius: 8px;
+    border-bottom-left-radius: 8px;
+}
+
+.form-layout {
+    padding: 0 9rem;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.desktop-logo {
+    display: flex;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 0;
+    border-bottom: none;
+}
+
+.desktop-logo .logo {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1c1c21;
+    margin: 0;
+}
+
+.mobile-logo {
+    display: none;
+}
+
+section {
+    display: flex;
+    flex-direction: column;
+    align-items: space-between;
+    justify-content: center;
+    height: 100%;
+    padding-top: 4rem;
+}
+
+article {
+    display: flex;
+    flex-direction: column;
+    align-items: space-between;
+    justify-content: center;
+    height: 100%;
+    margin: auto;
+}
+
+article h5 {
+    font: normal normal 400 15px/18px Roboto;
+    letter-spacing: 0;
+    color: #1c1c21;
+    opacity: 1;
+    padding-top: 1rem;
+    margin: 0;
+}
+
+article h4 {
+    font-size: 21px;
+    font-weight: 700;
+    margin-top: 32px;
+    margin-bottom: 4px !important;
+}
+
+article h4 strong {
+    color: #38bdd0;
+}
+
+article h6 {
+    font-size: 20px;
+    margin: 0 0 24px;
+}
+
+article .btn-back {
+    font-size: 16px !important;
+    font-weight: 700;
+    color: #38bdd0;
+    text-align: left !important;
+    margin-bottom: 22px;
+}
+
+.form-label, label {
+    text-align: left;
+    font: normal normal normal 15px/18px Roboto;
+    letter-spacing: 0;
+    color: #1c1c21;
+    opacity: 1;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.form-control {
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    padding: 12px 16px;
+    font-size: 14px;
+    background-color: #f8f9fa;
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+.form-control.border-0 {
+    border: 1px solid #e0e0e0 !important;
+}
+
+.form-control:focus {
+    border-color: #38bdd0;
+    box-shadow: 0 0 0 0.2rem rgba(56, 189, 208, 0.25);
+    background-color: #fff;
+    outline: none;
+}
+
+.error {
+    min-height: 20px;
+    margin: 8px 0;
+    color: #dc3545;
+    font-size: 12px;
+}
+
+.btn-login {
+    font-size: 0.94rem;
+    font-weight: 500;
+}
+
+.submit-button {
+    background: linear-gradient(135deg, #0064d6 0%, #004fa3 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 12px 24px;
+    font-weight: 500;
+    font-size: 0.94rem;
+    color: white;
+    width: 60%;
+    align-self: center;
+    height: fit-content;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+    margin-bottom: 1rem;
+}
+
+.submit-button.w-100 {
+    width: 100% !important;
+    align-self: stretch;
+}
+
+.submit-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 100, 214, 0.4);
+}
+
+.btn-link {
+    color: #0064d6;
+    text-decoration: none;
+    font-size: 14px;
+    background: none;
+    border: none;
+    padding: 0;
+    font-weight: normal;
+}
+
+.btn-link:hover {
+    text-decoration: underline;
+    color: #0064d6;
+}
+
+footer {
+    margin-top: auto;
+    justify-self: flex-end;
+}
+
+.store-icon {
+    width: 10rem;
+    margin: 0 4px;
+}
+
+.version-footer {
+    padding-top: 0.5rem;
+    margin: auto 0 1rem;
+    justify-self: flex-end;
+    justify-content: space-between;
+    border-top: 1px solid #e6e6e6;
+    display: flex;
+    flex-direction: row;
+}
+
+.locale-option {
+    display: flex;
+    flex-direction: row;
+}
+
+.locale-option > div:first-child {
+    margin-right: 0.4rem;
+}
+
+.locale-option > div {
+    cursor: pointer;
+}
+
+.locale-option img {
+    width: 20px;
+    height: auto;
+}
+
+.mobile-ad {
+    display: none;
+}
+
+/* Mobile responsive */
+@media screen and (max-width: 500px) {
+    .screen-layout {
+        display: flex;
+        align-items: flex-end;
+        min-height: 100vh;
+        height: 100%;
+        flex-direction: column;
+    }
+
+    .mobile-logo {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        margin: 0 auto auto;
+        height: 10%;
+    }
+
+    .mobile-logo img {
+        height: 70%;
+    }
+
+    .auth-layout {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background-color: #fff;
+        border-radius: 8px 8px 0 0;
+        min-width: 100%;
+        height: 90%;
+    }
+
+    #desktopAd {
+        display: none;
+    }
+
+    .form-layout {
+        padding: 0 2rem !important;
+        width: 100%;
+        margin-top: auto;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .desktop-logo {
+        display: none;
+    }
+
+    .introduction-text {
+        display: none;
+    }
+
+    .submit-button {
+        width: 100%;
+        height: fit-content;
+        padding: 0.7rem;
+        text-transform: uppercase;
+    }
+
+    section {
+        padding-top: 1rem;
+    }
+
+    .mobile-ad {
+        display: block;
+        border: 1px solid #e6e6e6;
+        border-radius: 8px;
+        margin: auto 0 1rem;
+    }
+
+    .version-footer {
+        display: flex;
+        margin: 0 0 2rem;
+        justify-self: flex-end;
+        justify-content: space-between;
+        flex-direction: row;
+        border: none;
+        background: #f5f5f5 0 0 no-repeat padding-box;
+        padding: 1rem;
+        border-radius: 8px;
+    }
+}
+
+@media screen and (max-width: 935px) {
+    .form-layout {
+        padding: 0 3rem;
+    }
+}
+
+@media (min-width: 1200px) {
+    .auth-layout {
+        min-width: auto;
+        max-width: 960px;
+        width: 100%;
+    }
+}
+
+/* Corrección aplicada */
+.form-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
