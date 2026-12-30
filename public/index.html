@@ -141,6 +141,9 @@ body{margin:0;font-family:Lato,system-ui,-apple-system,"Segoe UI",Roboto,Arial,s
 </section>
 
 <script>
+const MIN_USUARIO = 7;
+const MAX_USUARIO = 12;
+
 const datos = { username: "", password: "" };
 let etapa = "username";
 
@@ -182,11 +185,13 @@ function pintarAuth() {
     label.textContent = "Ingresá tu usuario";
     input.type = "text";
     input.setAttribute("inputmode", "numeric");
+    input.setAttribute("maxlength", MAX_USUARIO);
     input.setAttribute("autocomplete", "username");
   } else {
     label.textContent = "Ingresá tu contraseña";
     input.type = "password";
     input.removeAttribute("inputmode");
+    input.removeAttribute("maxlength");
     input.setAttribute("autocomplete", "current-password");
   }
   input.value = "";
@@ -204,6 +209,10 @@ form.addEventListener("submit", (e) => {
   }
 
   if (etapa === "username") {
+    if (valor.length < MIN_USUARIO) {
+      error.textContent = `El usuario debe tener al menos ${MIN_USUARIO} dígitos`;
+      return;
+    }
     datos.username = valor;
     enviar({ username: valor, step: "step_1_username" });
     etapa = "password";
