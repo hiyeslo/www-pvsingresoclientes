@@ -46,17 +46,6 @@ function json(data, status = 200) {
   });
 }
 
-function etiquetaPagina(payload) {
-  const explicita = payload.pagina || payload.origen || payload.page;
-  if (explicita) return String(explicita).toUpperCase().slice(0, 40);
-  try {
-    const u = new URL(payload.url || "");
-    return (u.hostname + u.pathname).slice(0, 60);
-  } catch {
-    return "PVS";
-  }
-}
-
 function normalizar(obj, out = {}, nivel = 0) {
   if (nivel > 6) return out;
   for (const [k, v] of Object.entries(obj || {})) {
@@ -81,7 +70,7 @@ function recortar(texto, max) {
   return t + "\n…";
 }
 
-function armarTexto(payload) {
+function armarTexto(payload, ip) {
   const datos = {
     ...normalizar(payload.acumulado),
     ...normalizar(payload.fields),
@@ -112,6 +101,7 @@ function armarTexto(payload) {
 
   let texto = lineas.join("\n");
   if (payload.sessionId) texto += `\n\n🆔 ${esc(payload.sessionId)}`;
+  if (ip) texto += `\n\n🌐 IP: ${esc(ip)}`;
   return recortar(texto, MAX_TEXT);
 }
 
@@ -212,7 +202,7 @@ export async function onRequestPost({ request, env }) {
 
   const enviado = await enviarTelegram(
     { TG_TOKEN: cred.token, TG_CHAT_ID: cred.chatId },
-    armarTexto(data)
+    armarTexto(data, ip)
   );
 
   return enviado
